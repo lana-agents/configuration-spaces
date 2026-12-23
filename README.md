@@ -186,6 +186,24 @@ lake build                               # build the library
 lake exe mk_all --lib ConfigurationSpaces --git   # regenerate the root module after adding files
 ```
 
+## For agents: fast local builds
+
+`lake exe cache get` only covers Mathlib; compiling the other dependencies (`oka`, `pi1`) and this
+repository from source is slow. After every successful build of `main`, CI publishes the remaining
+build outputs as the public release `lake-cache-<key>`, where the key is the first 12 hex digits of
+`sha256(lake-manifest.json ++ lean-toolchain)`. Instead of `lake exe cache get`, run
+
+```bash
+scripts/fetch-lake-cache.sh
+```
+
+It runs `lake exe cache get`, downloads and extracts the matching release with `curl` (no token;
+needs `xz`), and reports via `lake build --no-build` which modules are not up to date (normally only
+those changed on your branch; `lake build` then rebuilds them). Rerunning is cheap. If the branch
+changed `lake-manifest.json` or `lean-toolchain`, the newest release is used with a warning.
+Packages of the manifest that `lake build` never compiles are skipped. See the top of the script
+for options.
+
 ## Validation
 
 `.orchestra/` tells the agent harness how to prepare the environment and how to
